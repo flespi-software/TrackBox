@@ -15,8 +15,7 @@
           <a href="https://tauri.app" @click.prevent="openExt('https://tauri.app')">tauri.app</a>);
           bundled Rust crates are permissive (MIT / Apache-2.0). Map data &copy;
           <a href="https://www.openstreetmap.org/copyright" @click.prevent="openExt('https://www.openstreetmap.org/copyright')">OpenStreetMap</a>
-          contributors, tiles by
-          <a href="https://carto.com/attributions" @click.prevent="openExt('https://carto.com/attributions')">CARTO</a>.
+          contributors.
         </div>
         <q-input
           v-model="filter"

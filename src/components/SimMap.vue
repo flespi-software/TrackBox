@@ -55,7 +55,7 @@
             </q-item>
             <q-item
               v-for="src in labelsSources"
-              v-show="settings.showLabels"
+              v-show="settings.showLabels && labelsSources.length > 1"
               :key="src.value"
               clickable
               :inset-level="0.4"
@@ -282,6 +282,7 @@ export default defineComponent({
         this._attribution = attribution
         this.map.attributionControl.addAttribution(attribution)
       }
+      this.tileLayer.getContainer().classList.toggle('tiles-dark-filter', !!b.darkFilter)
     },
     // Transparent street/place overlay - above the basemap, below the tracks
     // (which live in the higher overlay pane). The layers are created once at
@@ -296,7 +297,6 @@ export default defineComponent({
           const layer = L.tileLayer(BLANK_TILE, {
             maxZoom: MAX_ZOOM,
             maxNativeZoom: 19,
-            subdomains: 'abcd', // for the {s} in CARTO label URLs
           }).addTo(this.map)
           layer.bringToFront() // above the basemap within the tile pane
           return layer

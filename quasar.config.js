@@ -198,7 +198,7 @@ export default defineConfig((ctx) => {
         // Cache map tiles at runtime so the map loads fast and works partly offline.
         cfg.runtimeCaching = [
           {
-            urlPattern: /^https:\/\/([a-d]\.)?(basemaps\.cartocdn\.com|tile\.openstreetmap\.org)\//,
+            urlPattern: /^https:\/\/tile\.openstreetmap\.org\//,
             handler: 'CacheFirst',
             options: {
               cacheName: 'map-tiles',

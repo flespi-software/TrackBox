@@ -278,12 +278,8 @@ export default defineComponent({
       else if (saved === 'dark') $q.dark.set(true)
     }
 
-    // Keep a CARTO basemap in step with the app theme (no-op for other layers,
-    // or when the matching CARTO variant is disabled). Immediate so it also
-    // corrects the startup/migrated value.
     const settings = useSettingsStore()
     settings.load()
-    watch(() => $q.dark.isActive, (d) => settings.syncCartoBasemap(d), { immediate: true })
     // The map's layer menu can request the Settings dialog via this flag,
     // optionally expanding the Map layers section.
     const mapLayersOpen = ref(false)

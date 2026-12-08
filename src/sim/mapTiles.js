@@ -1,41 +1,21 @@
 // Basemap tiles: free, no API key, CORS-enabled providers. Registry-driven so
 // new layers are one entry. `default: true` layers are on out of the box; the
-// rest are opt-in via settings. The two CARTO layers are the theme defaults -
-// switching the app theme flips between them (see settings.syncCartoBasemap).
+// rest are opt-in via settings.
 
 // Zoom the map allows. Beyond a layer's maxNativeZoom, Leaflet upscales the last
 // native tile so raster stays in sync with vector tracks instead of blanking out.
 export const MAX_ZOOM = 21
 
-export const CARTO_LIGHT = 'carto-light'
-export const CARTO_DARK = 'carto-dark'
+export const DEFAULT_BASEMAP = 'osm'
 
 export const BASEMAPS = [
   {
-    value: CARTO_LIGHT,
-    label: 'CARTO (light default)',
-    default: true,
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    maxNativeZoom: 20,
-    subdomains: 'abcd',
-    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-  },
-  {
-    value: CARTO_DARK,
-    label: 'CARTO (dark default)',
-    default: true,
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    maxNativeZoom: 20,
-    subdomains: 'abcd',
-    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-  },
-  {
-    value: 'osm',
+    value: DEFAULT_BASEMAP,
     label: 'OpenStreetMap',
     default: true,
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    darkFilter: true, // light-only tiles: recoloured by CSS in the dark theme
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     maxNativeZoom: 19,
-    subdomains: 'abc',
     attribution: '&copy; OpenStreetMap contributors',
   },
   {
@@ -102,16 +82,8 @@ export const BASEMAPS = [
   },
 ]
 
-// Values enabled by default (both CARTO themes + OSM + Satellite).
+// Values enabled by default (OSM + Satellite).
 export const DEFAULT_BASEMAPS = BASEMAPS.filter((b) => b.default).map((b) => b.value)
-
-// The CARTO layer matching the current app theme.
-export function cartoFor(dark) {
-  return dark ? CARTO_DARK : CARTO_LIGHT
-}
-export function isCarto(style) {
-  return style === CARTO_LIGHT || style === CARTO_DARK
-}
 
 // Whether a basemap is aerial/satellite imagery (labels overlay makes sense there).
 export function isImagery(style) {
@@ -129,21 +101,6 @@ export const LABELS_SOURCES = {
       'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
     ],
     attribution: 'Labels &copy; Esri',
-  },
-  osm: {
-    // CARTO labels are rendered from OpenStreetMap data. CARTO's naming is
-    // inverted: `dark_only_labels` = light/white text (for dark basemaps), which
-    // reads well over satellite. Labelled here by the text colour users see.
-    label: 'OSM / CARTO (light text)',
-    overlays: ['https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png'],
-    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-  },
-  'osm-dark': {
-    // `light_only_labels` = dark text (for light basemaps) - suits lighter
-    // terrain or a darker-text preference.
-    label: 'OSM / CARTO (dark text)',
-    overlays: ['https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png'],
-    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
   },
 }
 export const LABELS_DEFAULT = 'esri'
@@ -178,5 +135,5 @@ export function basemap(style, customUrl) {
     attribution: def.attribution,
   }
   if (def.subdomains) options.subdomains = def.subdomains
-  return { url: def.url, options }
+  return { url: def.url, options, darkFilter: !!def.darkFilter }
 }

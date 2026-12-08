@@ -196,6 +196,7 @@ export default defineComponent({
         this._attribution = attribution
         this.map.attributionControl.addAttribution(attribution)
       }
+      this.tileLayer.getContainer().classList.toggle('tiles-dark-filter', !!b.darkFilter)
     },
     // Transparent street/place labels over imagery - same technique as SimMap:
     // created once at mount pointing at a blank tile, flipped to the chosen
@@ -208,7 +209,6 @@ export default defineComponent({
           const layer = L.tileLayer(BLANK_TILE, {
             maxZoom: MAX_ZOOM,
             maxNativeZoom: 19,
-            subdomains: 'abcd',
           }).addTo(this.map)
           layer.bringToFront()
           return layer

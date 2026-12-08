@@ -3,11 +3,9 @@ import { LocalStorage } from 'quasar'
 import { secureStore } from '../secureStore'
 import {
   DEFAULT_BASEMAPS,
-  CARTO_LIGHT,
-  CARTO_DARK,
-  cartoFor,
-  isCarto,
+  DEFAULT_BASEMAP,
   LABELS_DEFAULT,
+  LABELS_SOURCES,
 } from '../sim/mapTiles'
 
 // Routing prefs. Provider/profile are plain (non-secret) and live in
@@ -15,6 +13,9 @@ import {
 // on desktop, namespaced LocalStorage on web).
 const PREFS_KEY = 'trackbox-routing'
 const KEYS_SECRET = 'router-apiKeys'
+
+// Former CARTO layers ('map' = oldest theme-aware value) that may still be saved.
+const REMOVED_BASEMAPS = ['map', 'carto-light', 'carto-dark']
 
 function safeParse(raw) {
   try {
@@ -28,7 +29,7 @@ export const useSettingsStore = defineStore('settings', {
   state: () => ({
     routerProvider: 'osrm',
     routerProfile: '',
-    mapStyle: CARTO_LIGHT, // active basemap value (see mapTiles BASEMAPS) or 'custom'
+    mapStyle: DEFAULT_BASEMAP, // active basemap value (see mapTiles BASEMAPS) or 'custom'
     enabledBasemaps: [...DEFAULT_BASEMAPS], // which built-ins show in the switcher
     customTileUrl: '', // user tile template; enables the 'custom' basemap when set
     showLabels: false, // overlay street/place labels on satellite basemaps
@@ -48,16 +49,14 @@ export const useSettingsStore = defineStore('settings', {
       const p = LocalStorage.getItem(PREFS_KEY) || {}
       this.routerProvider = p.provider || 'osrm'
       this.routerProfile = p.profile || ''
-      // Migrate the legacy theme-aware 'map' value to the split CARTO layers.
-      this.mapStyle = p.mapStyle === 'map' ? CARTO_LIGHT : p.mapStyle || CARTO_LIGHT
-      let enabled = Array.isArray(p.enabledBasemaps) ? p.enabledBasemaps : [...DEFAULT_BASEMAPS]
-      if (enabled.includes('map')) {
-        enabled = enabled.filter((v) => v !== 'map').concat([CARTO_LIGHT, CARTO_DARK])
-      }
-      this.enabledBasemaps = [...new Set(enabled)]
+      // CARTO tiles now require an API key: move saved CARTO layers to the default.
+      const migrate = (v) => (REMOVED_BASEMAPS.includes(v) ? DEFAULT_BASEMAP : v)
+      this.mapStyle = migrate(p.mapStyle) || DEFAULT_BASEMAP
+      const enabled = Array.isArray(p.enabledBasemaps) ? p.enabledBasemaps : DEFAULT_BASEMAPS
+      this.enabledBasemaps = [...new Set(enabled.map(migrate))]
       this.customTileUrl = p.customTileUrl || ''
       this.showLabels = !!p.showLabels
-      this.labelsSource = p.labelsSource || LABELS_DEFAULT
+      this.labelsSource = LABELS_SOURCES[p.labelsSource] ? p.labelsSource : LABELS_DEFAULT
       this.loaded = true
       this.loadKeys()
     },
@@ -116,22 +115,14 @@ export const useSettingsStore = defineStore('settings', {
       const set = new Set(this.enabledBasemaps)
       on ? set.add(value) : set.delete(value)
       this.enabledBasemaps = [...set]
-      if (!on && this.mapStyle === value) this.mapStyle = this.enabledBasemaps[0] || CARTO_LIGHT
+      if (!on && this.mapStyle === value) this.mapStyle = this.enabledBasemaps[0] || DEFAULT_BASEMAP
       this.persistPrefs()
-    },
-
-    /* On app theme change, flip a CARTO basemap to the matching variant - but only
-       when a CARTO layer is active and the target variant is still enabled. */
-    syncCartoBasemap(dark) {
-      if (!isCarto(this.mapStyle)) return
-      const target = cartoFor(dark)
-      if (this.mapStyle !== target && this.enabledBasemaps.includes(target)) this.setMapStyle(target)
     },
 
     /* Set/clear the custom tile URL; clearing falls back off the custom basemap. */
     setCustomTileUrl(url) {
       this.customTileUrl = (url || '').trim()
-      if (!this.customTileUrl && this.mapStyle === 'custom') this.mapStyle = 'map'
+      if (!this.customTileUrl && this.mapStyle === 'custom') this.mapStyle = this.enabledBasemaps[0] || DEFAULT_BASEMAP
       this.persistPrefs()
     },
 

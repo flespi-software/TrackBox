@@ -54,6 +54,11 @@
 .leaflet-container {
   background: #e8eaed;
 }
+// Light-only basemap in the dark theme: invert lightness, keep hues. Set on the
+// layer container (one filter, not per tile) so tracks and labels stay untouched.
+.body--dark .tiles-dark-filter {
+  filter: invert(1) hue-rotate(180deg) saturate(0.6) brightness(0.95) contrast(0.9);
+}
 .body--dark .leaflet-container {
   background: #1b1b1b;
 }

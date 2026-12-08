@@ -3,6 +3,20 @@
 All notable changes to TrackBox are documented here. This file is bundled into
 the app and shown in Settings -> "What's new".
 
+## [1.2.3]
+
+### Changed
+- Map: OpenStreetMap is now the default basemap. In the dark theme its tiles are
+  darkened automatically.
+
+### Removed
+- Map: CARTO basemaps and CARTO street labels - CARTO now requires an API key and
+  showed "API KEY REQUIRED" instead of the map. Saved CARTO selections switch to
+  OpenStreetMap, and satellite labels to Esri.
+
+### Fixed
+- Map: clearing the custom tile URL now selects an enabled basemap in the switcher.
+
 ## [1.2.2]
 
 ### Fixed
