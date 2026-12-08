@@ -10,7 +10,7 @@
 # unaffected (the libs just go unused).
 #
 # Runs on the host or inside the build container. Needs network (fetches
-# appimagetool once) and APPIMAGE_EXTRACT_AND_RUN=1 so no FUSE is required.
+# appimagetool + runtime) and APPIMAGE_EXTRACT_AND_RUN=1 so no FUSE is required.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -32,16 +32,39 @@ for lib in libwayland-client.so.0 libwayland-cursor.so.0 libwayland-egl.so.1 lib
 done
 echo "repack: dropped $removed bundled libwayland-* libs (use system)"
 
-# appimagetool: prefer a cached copy, else download the continuous build.
+# Pinned + checksummed: the upstream "continuous" builds change under us.
+TOOL_URL="https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage"
+TOOL_SHA="ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
+RUNTIME_URL="https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64"
+RUNTIME_SHA="2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
+
+# fetch <url> <sha256> <dest>, up to 3 attempts
+fetch() {
+  local n
+  for n in 1 2 3; do
+    if { if command -v wget >/dev/null; then wget -nv -O "$3" "$1"; else curl -fsSL -o "$3" "$1"; fi; } &&
+      echo "$2  $3" | sha256sum -c - >/dev/null; then
+      return 0
+    fi
+    echo "repack: download attempt $n failed: $1" >&2
+    sleep 5
+  done
+  return 1
+}
+
+# appimagetool: prefer a cached copy ($APPIMAGETOOL), else download.
 TOOL="${APPIMAGETOOL:-$work/appimagetool}"
 if [ ! -x "$TOOL" ]; then
   TOOL="$work/appimagetool"
-  url="https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
-  if command -v wget >/dev/null; then wget -qO "$TOOL" "$url"; else curl -fsSL -o "$TOOL" "$url"; fi
+  fetch "$TOOL_URL" "$TOOL_SHA" "$TOOL"
   chmod +x "$TOOL"
 fi
+# Pass the runtime explicitly, otherwise appimagetool downloads it itself.
+fetch "$RUNTIME_URL" "$RUNTIME_SHA" "$work/runtime"
 
-ARCH=x86_64 "$TOOL" --appimage-extract-and-run "$work/squashfs-root" "$work/out.AppImage" >/dev/null 2>&1
+# Keep the output visible: a silent failure here is undebuggable in CI.
+ARCH=x86_64 "$TOOL" --appimage-extract-and-run --runtime-file "$work/runtime" \
+  "$work/squashfs-root" "$work/out.AppImage"
 mv -f "$work/out.AppImage" "$APPIMAGE"
 chmod +x "$APPIMAGE"
 echo "repack: done -> $APPIMAGE"
